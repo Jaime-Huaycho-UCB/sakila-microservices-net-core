@@ -1,0 +1,6 @@
+@gateway_sakila_HostAddress = http://localhost:5150
+
+GET {{gateway_sakila_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

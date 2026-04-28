@@ -1,0 +1,6 @@
+@ms_reports_websocket_HostAddress = http://localhost:5044
+
+GET {{ms_reports_websocket_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
