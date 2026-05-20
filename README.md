@@ -12,6 +12,7 @@ Proyecto académico de arquitectura de microservicios construido con **.NET 9** 
 - [Instalación](#instalación)
 - [Configuración](#configuración)
 - [Ejecución](#ejecución)
+- [Docker](#docker)
 - [Servicios y Protocolos](#servicios-y-protocolos)
 - [Autenticación JWT](#autenticación-jwt)
 - [Documentación Swagger](#documentación-swagger)
@@ -229,6 +230,129 @@ cd gateway-sakila       && dotnet run
 ```bash
 cd <nombre-del-servicio> && dotnet watch run
 ```
+
+---
+
+## Docker
+
+Cada microservicio tiene su propio `Dockerfile` con build multi-etapa (SDK para compilar, runtime para ejecutar). El `docker-compose.yml` orquesta los 5 contenedores y los conecta al **MySQL que ya tienes instalado en tu máquina** — no se crea ningún contenedor de base de datos.
+
+### Requisitos previos para Docker
+
+- **[Docker Desktop](https://www.docker.com/products/docker-desktop/)** (macOS / Windows) o **Docker Engine + Docker Compose** (Linux)
+- MySQL corriendo en el host con la base de datos `sakila` ya creada y poblada
+
+### Cómo funciona la conexión al MySQL del host
+
+Los contenedores usan el hostname especial `host.docker.internal` para salir de la red interna de Docker y alcanzar el MySQL de tu máquina:
+
+| Sistema operativo | Comportamiento |
+|---|---|
+| **macOS** (Docker Desktop) | `host.docker.internal` disponible automáticamente |
+| **Windows** (Docker Desktop) | `host.docker.internal` disponible automáticamente |
+| **Linux** | Se agrega via `extra_hosts: host.docker.internal:host-gateway` en el compose |
+
+> **MySQL en Linux:** asegúrate de que MySQL escucha en `0.0.0.0` (no solo en `127.0.0.1`). Edita `/etc/mysql/mysql.conf.d/mysqld.cnf` y cambia `bind-address = 127.0.0.1` a `bind-address = 0.0.0.0`, luego reinicia MySQL.
+
+### Configuración del .env
+
+```bash
+# 1. Copia el archivo de ejemplo
+cp .env.example .env
+
+# 2. Edita .env y completa tu contraseña de MySQL
+```
+
+El archivo `.env` (nunca se sube al repo) tiene esta forma:
+
+```env
+DB_PORT=3306
+DB_NAME=sakila
+DB_USER=root
+DB_PASSWORD=tu_password_aqui       ← editar
+
+JWT_SECRET=cambia-esto-en-produccion  ← editar
+```
+
+### Levantar todos los contenedores
+
+```bash
+docker compose up --build
+```
+
+La primera vez descarga las imágenes base y compila todos los proyectos. Las siguientes veces solo compila si hubo cambios:
+
+```bash
+docker compose up --build   # reconstruye imágenes
+docker compose up           # usa imágenes ya construidas
+```
+
+Para detener y liberar todos los recursos:
+
+```bash
+docker compose down
+```
+
+### Levantar un único servicio
+
+```bash
+docker compose up --build gateway-sakila
+docker compose up --build ms-customer-rest
+```
+
+### Ver logs en tiempo real
+
+```bash
+docker compose logs -f                      # todos los servicios
+docker compose logs -f gateway-sakila       # solo el gateway
+docker compose logs -f ms-business-graphql  # solo GraphQL
+```
+
+### Puertos expuestos
+
+| Contenedor | Puerto host | Puerto contenedor | Acceso |
+|---|---|---|---|
+| `gateway-sakila` | 5001 | 5001 | `http://localhost:5001` |
+| `ms-customer-rest` | 5010 | 5010 | `http://localhost:5010` |
+| `ms-inventory-soap` | 5002 | 5002 | `http://localhost:5002` |
+| `ms-business-graphql` | 5003 | 5003 | `http://localhost:5003` |
+| `ms-reports-websocket` | 5004 | 5004 | `http://localhost:5004` |
+
+### Estructura de los Dockerfiles
+
+Todos los Dockerfiles usan el mismo patrón **multi-stage build**:
+
+```dockerfile
+# Etapa 1 — SDK: compila y publica
+FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+WORKDIR /src
+COPY *.csproj .
+RUN dotnet restore
+COPY . .
+RUN dotnet publish -c Release -o /app/publish --no-restore
+
+# Etapa 2 — Runtime: imagen final liviana (~200 MB vs ~800 MB del SDK)
+FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS final
+WORKDIR /app
+EXPOSE <puerto>
+COPY --from=build /app/publish .
+ENTRYPOINT ["dotnet", "<proyecto>.dll"]
+```
+
+> La imagen `aspnet` solo incluye el runtime, no el SDK. Esto reduce el tamaño de la imagen final significativamente.
+
+### Cómo Docker Compose sobreescribe la configuración
+
+ASP.NET Core lee variables de entorno con `__` como separador de secciones. El compose usa esto para sobreescribir `appsettings.json` sin modificarlo:
+
+```yaml
+environment:
+  ConnectionStrings__DefaultConnection: "Server=host.docker.internal;..."
+  Jwt__Secret: "mi-secreto"
+  Microservices__CustomerUrl: "http://ms-customer-rest:5010/api/"
+```
+
+Dentro de la red `sakila-net`, los servicios se comunican por nombre de contenedor (ej: `ms-customer-rest`) en lugar de `localhost`.
 
 ---
 

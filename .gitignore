@@ -23,6 +23,7 @@ artifacts/
 /tmp/sakila-netcore/
 
 ## Secrets & configuración local
+.env
 appsettings.Local.json
 appsettings.*.local.json
 **/appsettings.Production.json

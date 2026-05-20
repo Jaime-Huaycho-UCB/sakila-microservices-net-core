@@ -1,0 +1,98 @@
+services:
+
+  # ── Microservicio REST ───────────────────────────────────────────────────────
+  ms-customer-rest:
+    build:
+      context: ./ms-customer-rest
+      dockerfile: Dockerfile
+    container_name: ms-customer-rest
+    restart: unless-stopped
+    ports:
+      - "5010:5010"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Server=host.docker.internal;Port=${DB_PORT:-3306};Database=${DB_NAME:-sakila};User=${DB_USER:-root};Password=${DB_PASSWORD:-};"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - sakila-net
+
+  # ── Microservicio SOAP ───────────────────────────────────────────────────────
+  ms-inventory-soap:
+    build:
+      context: ./ms-inventory-soap
+      dockerfile: Dockerfile
+    container_name: ms-inventory-soap
+    restart: unless-stopped
+    ports:
+      - "5002:5002"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Server=host.docker.internal;Port=${DB_PORT:-3306};Database=${DB_NAME:-sakila};User=${DB_USER:-root};Password=${DB_PASSWORD:-};"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - sakila-net
+
+  # ── Microservicio GraphQL ────────────────────────────────────────────────────
+  ms-business-graphql:
+    build:
+      context: ./ms-business-graphql
+      dockerfile: Dockerfile
+    container_name: ms-business-graphql
+    restart: unless-stopped
+    ports:
+      - "5003:5003"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Server=host.docker.internal;Port=${DB_PORT:-3306};Database=${DB_NAME:-sakila};User=${DB_USER:-root};Password=${DB_PASSWORD:-};"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - sakila-net
+
+  # ── Microservicio WebSocket / SignalR ────────────────────────────────────────
+  ms-reports-websocket:
+    build:
+      context: ./ms-reports-websocket
+      dockerfile: Dockerfile
+    container_name: ms-reports-websocket
+    restart: unless-stopped
+    ports:
+      - "5004:5004"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Server=host.docker.internal;Port=${DB_PORT:-3306};Database=${DB_NAME:-sakila};User=${DB_USER:-root};Password=${DB_PASSWORD:-};"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - sakila-net
+
+  # ── API Gateway ──────────────────────────────────────────────────────────────
+  gateway-sakila:
+    build:
+      context: ./gateway-sakila
+      dockerfile: Dockerfile
+    container_name: gateway-sakila
+    restart: unless-stopped
+    ports:
+      - "5001:5001"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Jwt__Secret: "${JWT_SECRET:-sakila-super-secret-jwt-key-cambia-esto-en-produccion}"
+      Jwt__ExpiresInHours: "24"
+      Microservices__CustomerUrl: "http://ms-customer-rest:5010/api/"
+      Microservices__InventorySoapUrl: "http://ms-inventory-soap:5002/soap"
+      Microservices__BusinessGraphqlUrl: "http://ms-business-graphql:5003/graphql"
+      Microservices__ReportsHubUrl: "http://ms-reports-websocket:5004/hubs/reports"
+    depends_on:
+      - ms-customer-rest
+      - ms-inventory-soap
+      - ms-business-graphql
+      - ms-reports-websocket
+    networks:
+      - sakila-net
+
+networks:
+  sakila-net:
+    driver: bridge
