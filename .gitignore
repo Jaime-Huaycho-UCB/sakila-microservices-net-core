@@ -1,0 +1,73 @@
+## Build outputs
+bin/
+obj/
+out/
+publish/
+
+## .NET user-specific files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+
+## NuGet
+*.nupkg
+*.snupkg
+packages/
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+## Logs de arranque temporales
+/tmp/sakila-netcore/
+
+## Secrets & configuración local
+appsettings.Local.json
+appsettings.*.local.json
+**/appsettings.Production.json
+
+## Entity Framework migrations (generadas automáticamente)
+**/Migrations/
+
+## Archivos de publicación
+**/publish/
+**/*.pubxml
+**/*.pubxml.user
+
+## Rider / JetBrains
+.idea/
+*.sln.iml
+
+## VS Code
+.vscode/
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
+
+## Visual Studio
+*.aps
+*.ncb
+*.opendb
+*.opensdf
+*.sdf
+*.cachefile
+*.VC.db
+*.VC.VC.opendb
+
+## macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+## Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+## Logs de dotnet watch
+*.log
